@@ -15,7 +15,6 @@
 #include "camera.h"
 #include "control.h"
 #include "global.h"
-#include "vl53l0x.h"
 #include "wonderEcho.h"
 #include "sign_classify.h"
 
