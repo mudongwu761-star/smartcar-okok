@@ -33,6 +33,7 @@ int line_start,line_end;
 int yellowAreaCount;
 int RedAreaCount;
 bool all_line = false;
+bool line_tracking_enabled = false;
 int left_down_flag = 0, right_down_flag = 0, left_up_flag = 0, right_up_flag = 0;
 
 int detectYellowBlocks(const cv::Mat& inputImage)
@@ -226,10 +227,6 @@ void image_main()
 
     binarizedFrame = image_binerize(resizedFrame);
 
-    track = find_road(binarizedFrame);
-
-    uchar(*IMG)[line_tracking_width] = reinterpret_cast<uchar(*)[line_tracking_width]>(track.data);//将图像转换为二维数组
-
     bool use_last_frame = true;
     for (int i = 0; i < line_tracking_height; i=i+10)
     {
@@ -248,6 +245,11 @@ void image_main()
     } else {
         // 否则，使用当前帧的二值化图像
         last_frame = binarizedFrame;
+    }
+
+    track = find_road(binarizedFrame);
+
+    uchar(*IMG)[line_tracking_width] = reinterpret_cast<uchar(*)[line_tracking_width]>(track.data);//将图像转换为二维数组
     
     
     
@@ -264,7 +266,8 @@ void image_main()
 
     /*逐行扫线并记录每一行白色像素的起始点和终止点*/
 
-    if (readFlag(start_file)) {
+    line_tracking_enabled = readFlag(start_file);
+    if (line_tracking_enabled) {
         int foresee = readDoubleFromFile(foresee_file);
         if (all_line)
         {
@@ -359,6 +362,5 @@ void image_main()
         // cvtColor(raw_frame,gray, COLOR_BGR2GRAY);
         // threshold(gray, binary, 160, 255, THRESH_BINARY);
         //SignProcess(binary);
-    }
     }
 }

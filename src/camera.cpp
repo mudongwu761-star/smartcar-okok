@@ -1035,11 +1035,7 @@ int CameraHandler(void)
      * 这一步是闭环寻迹的关键。
      * 必须优先保证它及时执行。
      */
-    if (readFlag(start_file)) {
-        int foresee = static_cast<int>(readDoubleFromFile(foresee_file));
-
-        foresee = std::max(0, std::min(foresee, line_tracking_height - 1));
-
+    if (line_tracking_enabled) {
         ServoControl.setPID(kp, ki, kd);
 
         double error_sum = 0.0;

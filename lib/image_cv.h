@@ -29,3 +29,4 @@ extern int line_end;
 
 extern int yellowAreaCount;
 extern int RedAreaCount;
+extern bool line_tracking_enabled;
