@@ -648,8 +648,9 @@ static void ElementDetectAndPrintLowRate(const cv::Mat& frame)
 
     if (zebra_rising_edge && now - last_zebra_print_time >= ELEMENT_PRINT_COOLDOWN_SEC) {
         std::cout << "[元素识别] 检测到斑马线" << std::endl;
-        g_parking.notifyZebraCrossing();
-        PlayCrosswalkYieldVoice();
+        if (g_parking.notifyZebraCrossing()) {
+            PlayCrosswalkYieldVoice();
+        }
         last_zebra_print_time = now;
     }
 

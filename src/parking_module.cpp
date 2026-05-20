@@ -1,6 +1,10 @@
 #include "parking_module.h"
 #include <opencv2/opencv.hpp>
 
+namespace {
+constexpr double kZebraStopDisableDistanceCm = 500.0;
+}
+
 ParkingModule::ParkingModule() {}
 
 void ParkingModule::setControlParams(const ParkingControlParams& params) {
@@ -33,14 +37,24 @@ void ParkingModule::notifyWhiteLine() {
     printf("[Parking] 经过白线，累计%d次\n", white_count_.load());
 }
 
-void ParkingModule::notifyZebraCrossing() {
+bool ParkingModule::notifyZebraCrossing() {
     if (is_final_stopped_.load() || is_stopped_.load()) {
-        return;
+        return false;
     }
+
+    const double current_distance = current_distance_.load();
+    if (current_distance > kZebraStopDisableDistanceCm) {
+        printf("[Parking] 路程%.1fcm超过%.1fcm，忽略斑马线停车\n",
+               current_distance,
+               kZebraStopDisableDistanceCm);
+        return false;
+    }
+
     is_stopped_ = true;
     stop_start_time_ = cv::getTickCount() / cv::getTickFrequency();
     last_zebra_notified_ = true;
     printf("[Parking] 检测到斑马线，临时停车%.1f秒\n", controlParams_.stopDuration);
+    return true;
 }
 
 void ParkingModule::notifyTrafficLight(TrafficLightStatus status) {
@@ -60,14 +74,15 @@ void ParkingModule::notifyTrafficLight(TrafficLightStatus status) {
 }
 
 void ParkingModule::updateDistance(double current_dist) {
-    current_distance_ = current_dist;
+    current_distance_.store(current_dist);
 }
 
 bool ParkingModule::checkFinalStop(int white_threshold, double stop_dist) {
     if (is_final_stopped_.load()) return true;
-    if (white_count_.load() >= white_threshold && current_distance_ >= stop_dist) {
+    const double current_distance = current_distance_.load();
+    if (white_count_.load() >= white_threshold && current_distance >= stop_dist) {
         is_final_stopped_ = true;
-        printf("[Parking] 第%d次白线后行驶%.1fcm，彻底停车，比赛结束\n", white_count_.load(), current_distance_);
+        printf("[Parking] 第%d次白线后行驶%.1fcm，彻底停车，比赛结束\n", white_count_.load(), current_distance);
         return true;
     }
     return false;

@@ -24,7 +24,7 @@ public:
     void setFinalStopThreshold(int threshold);
 
     void notifyWhiteLine();
-    void notifyZebraCrossing();
+    bool notifyZebraCrossing();
     void notifyTrafficLight(TrafficLightStatus status);
     void updateDistance(double current_dist);
     bool checkFinalStop(int white_threshold, double stop_dist);
@@ -43,7 +43,7 @@ private:
     std::atomic<int> zebra_count_{0};
     std::atomic<bool> last_zebra_notified_{false};
     std::atomic<int> white_count_{0};
-    double current_distance_ = 0.0;
+    std::atomic<double> current_distance_{0.0};
 
     std::atomic<bool> is_traffic_light_stopped_{false};
 };

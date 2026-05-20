@@ -166,8 +166,6 @@ void ResetTraveledDistance()
 
 void ControlPause()
 {
-    servo.setDutyCycle(servo_mid);
-
     if (motorsInitialized) {
         leftMotor->updateduty(0);
         rightMotor->updateduty1(0);
@@ -220,7 +218,6 @@ void ControlMain()
             leftMotor->updateSpeed();
             rightMotor->updateSpeed1();
         }
-        servo.setDutyCycle(servo_mid);
         return;
     }
 
