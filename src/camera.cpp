@@ -72,7 +72,7 @@ bool range_mark = 0;
 static constexpr int ELEMENT_WHITE_THRESHOLD = 180;
 static constexpr int ELEMENT_DETECT_INTERVAL = 1;
 static constexpr int ELEMENT_ASYNC_MAX_WIDTH = 160;
-static constexpr int ELEMENT_ASYNC_MIN_INTERVAL_MS = 80;
+static constexpr int ELEMENT_ASYNC_MIN_INTERVAL_MS = 20;
 static constexpr double ELEMENT_PRINT_COOLDOWN_SEC = 1.5;
 static constexpr bool ELEMENT_DEBUG_PRINT = false;
 
@@ -202,10 +202,10 @@ static bool detectZebraCrossingLightweight(const cv::Mat& gray, ElementDebugInfo
     const int height = gray.rows;
     const int width = gray.cols;
 
-    const int x_start = static_cast<int>(width * 0.12);
-    const int x_end = static_cast<int>(width * 0.88);
+    const int x_start = static_cast<int>(width * 0.10);
+    const int x_end = static_cast<int>(width * 0.90);
 
-    const int y_start = static_cast<int>(height * 0.35);
+    const int y_start = static_cast<int>(height * 0.30);
     const int y_end = static_cast<int>(height * 0.90);
 
     if (x_end <= x_start || y_end <= y_start) {
