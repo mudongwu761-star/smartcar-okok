@@ -14,6 +14,7 @@
 ParkingModule g_parking;
 
 double target_speed;
+double target_speed_high;
 int servo_mid;
 std::atomic<bool> pause_flag(false);  
 PwmController servo(1, 0);

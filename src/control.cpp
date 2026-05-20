@@ -39,6 +39,7 @@ bool motorsInitialized = false;
 namespace {
 constexpr double kControlPeriodSeconds = 0.008;
 constexpr double kWheelCircumferenceCm = 20.0;
+constexpr double kHighSpeedDistanceCm = 1350.0;
     constexpr double kTurnTriggerStartCm = 595.0;
     constexpr double kTurnTriggerEndCm = 597.0;
     constexpr double kLeftTurnServoOffsetNs = 170000.0;
@@ -251,6 +252,9 @@ void ControlMain()
                   << " cm, start slight left turn." << std::endl;
     }
 
+    const double control_target_speed =
+        traveledDistanceCm > kHighSpeedDistanceCm ? target_speed_high : target_speed;
+
     /*
      * 涓€銆佽埖鏈洪棴鐜帶鍒?     *
      * servo_error_temp 鏉ヨ嚜瑙嗚澶勭悊锛?     * 褰撳墠璇嗗埆鍒扮殑璧涢亾涓嚎浣嶇疆 - 鍥惧儚涓績浣嶇疆
@@ -272,15 +276,15 @@ void ControlMain()
      * servo_percent < 0锛氳埖鏈哄悜鍙︿竴涓柟鍚戣浆
      *
      * 鍏蜂綋姝ｈ礋瀵瑰簲宸﹁浆杩樻槸鍙宠浆锛岃鐪嬩綘浠埖鏈哄畨瑁呮柟鍚戙€?     * 濡傛灉鍙戠幇杩囧集鏃跺樊閫熸柟鍚戝弽浜嗭紝鍙渶瑕佷氦鎹笅闈袱涓垎鏀噷鐨勫乏鍙宠疆閫熷害鍗冲彲銆?     */
-    double left_speed = target_speed;
-    double right_speed = target_speed;
+    double left_speed = control_target_speed;
+    double right_speed = control_target_speed;
 
     if (distanceTurnState == DistanceTurnState::TurningLeft) {
         const double servo_duty_ns = servo_mid - kLeftTurnServoOffsetNs;
         servo.setDutyCycle(static_cast<unsigned int>(servo_duty_ns));
 
-        left_speed = target_speed * kTurnInnerWheelRatio;
-        right_speed = target_speed;
+        left_speed = control_target_speed * kTurnInnerWheelRatio;
+        right_speed = control_target_speed;
 
         --leftTurnTicksRemaining;
         if (leftTurnTicksRemaining <= 0) {
@@ -305,17 +309,17 @@ void ControlMain()
     diff_ratio = std::clamp(diff_ratio, 0.0, 0.7);
 
     if (servo_percent > 0.2) {
-        // 鍒嗘敮 A锛氬綋鍓嶈涓哄彸杞负鍐呬晶杞?        left_speed = target_speed;
-        left_speed = target_speed;
-        right_speed = target_speed * (1.0 - diff_ratio);
+        // 鍒嗘敮 A锛氬綋鍓嶈涓哄彸杞负鍐呬晶杞?        left_speed = control_target_speed;
+        left_speed = control_target_speed;
+        right_speed = control_target_speed * (1.0 - diff_ratio);
     } else if (servo_percent < -0.2) {
-        // 鍒嗘敮 B锛氬綋鍓嶈涓哄乏杞负鍐呬晶杞?        left_speed = target_speed * (1.0 - diff_ratio);
-        left_speed = target_speed * (1.0 - diff_ratio);
-        right_speed = target_speed;
+        // 鍒嗘敮 B锛氬綋鍓嶈涓哄乏杞负鍐呬晶杞?        left_speed = control_target_speed * (1.0 - diff_ratio);
+        left_speed = control_target_speed * (1.0 - diff_ratio);
+        right_speed = control_target_speed;
     } else {
-        // 灏忚宸洿琛?        left_speed = target_speed;
-        left_speed = target_speed;
-        right_speed = target_speed;
+        // 灏忚宸洿琛?        left_speed = control_target_speed;
+        left_speed = control_target_speed;
+        right_speed = control_target_speed;
     }
 
     /*

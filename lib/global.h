@@ -21,6 +21,7 @@ const std::string destfps_file = "./destfps";
 const std::string foresee_file = "./foresee";
 const std::string saveImg_file = "./saveImg";
 const std::string speed_file = "./speed";
+const std::string speed_high_file = "./speed_high";
 const std::string servo_mid_file = "./servoMid";
 
 extern double speed_diff_k; // 差速系数
@@ -44,6 +45,7 @@ extern std::atomic<double> PID_rotate;
 extern std::atomic<bool> pause_flag;   
 
 extern double target_speed;
+extern double target_speed_high;
 extern int servo_mid;
 extern PwmController servo;
 

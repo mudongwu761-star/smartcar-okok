@@ -54,6 +54,7 @@ int main(void)
         while (running.load()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
             target_speed = readDoubleFromFile(speed_file);
+            target_speed_high = readDoubleFromFile(speed_high_file);
             servo_mid = readDoubleFromFile(servo_mid_file);
             speed_diff_k = readDoubleFromFile(speed_diff_k_file);  // 添加差速系数读取
             TURN_DURATION = readDoubleFromFile(turn_duration_file);
