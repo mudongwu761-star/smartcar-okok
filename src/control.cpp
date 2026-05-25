@@ -252,8 +252,11 @@ void ControlMain()
                   << " cm, start slight left turn." << std::endl;
     }
 
-    const double control_target_speed =
-        traveledDistanceCm > kHighSpeedDistanceCm ? target_speed_high : target_speed;
+    const bool high_speed_enabled = traveledDistanceCm > kHighSpeedDistanceCm;
+    const double control_target_speed = high_speed_enabled ? target_speed_high : target_speed;
+    const double control_mortor_kp = high_speed_enabled ? mortor_kp_high : mortor_kp;
+    const double control_mortor_ki = high_speed_enabled ? mortor_ki_high : mortor_ki;
+    const double control_mortor_kd = high_speed_enabled ? mortor_kd_high : mortor_kd;
 
     /*
      * 涓€銆佽埖鏈洪棴鐜帶鍒?     *
@@ -293,11 +296,11 @@ void ControlMain()
             std::cout << "Slight left turn finished, resume line tracking." << std::endl;
         }
 
-        leftMotor->pidController.setPID(mortor_kp, mortor_ki, mortor_kd);
+        leftMotor->pidController.setPID(control_mortor_kp, control_mortor_ki, control_mortor_kd);
         leftMotor->updateTarget(left_speed);
         leftMotor->updateSpeed();
 
-        rightMotor->pidController1.setPID(mortor_kp, mortor_ki, mortor_kd);
+        rightMotor->pidController1.setPID(control_mortor_kp, control_mortor_ki, control_mortor_kd);
         rightMotor->updateTarget1(right_speed);
         rightMotor->updateSpeed1();
         return;
@@ -326,11 +329,11 @@ void ControlMain()
      * 涓夈€佺數鏈洪€熷害闂幆鎺у埗
      *
      * 宸﹀彸杞垎鍒牴鎹紪鐮佸櫒鍙嶉鍋?PID銆?     */
-    leftMotor->pidController.setPID(mortor_kp, mortor_ki, mortor_kd);
+    leftMotor->pidController.setPID(control_mortor_kp, control_mortor_ki, control_mortor_kd);
     leftMotor->updateTarget(left_speed);
     leftMotor->updateSpeed();
 
-    rightMotor->pidController1.setPID(mortor_kp, mortor_ki, mortor_kd);
+    rightMotor->pidController1.setPID(control_mortor_kp, control_mortor_ki, control_mortor_kd);
     rightMotor->updateTarget1(right_speed);
     rightMotor->updateSpeed1();
 }

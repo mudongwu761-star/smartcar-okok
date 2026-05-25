@@ -14,6 +14,9 @@ const std::string kd_file = "./kd";
 const std::string mortor_kp_file = "./mortor_kp";
 const std::string mortor_ki_file = "./mortor_ki";
 const std::string mortor_kd_file = "./mortor_kd";
+const std::string kp_high_file = "./kp_high";
+const std::string ki_high_file = "./ki_high";
+const std::string kd_high_file = "./kd_high";
 
 const std::string start_file = "./start";
 const std::string showImg_file = "./showImg";
@@ -46,6 +49,9 @@ extern std::atomic<bool> pause_flag;
 
 extern double target_speed;
 extern double target_speed_high;
+extern double mortor_kp_high;
+extern double mortor_ki_high;
+extern double mortor_kd_high;
 extern int servo_mid;
 extern PwmController servo;
 
