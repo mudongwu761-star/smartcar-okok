@@ -62,13 +62,12 @@ int main(void)
             mortor_kp = readDoubleFromFile(mortor_kp_file);
             mortor_ki = readDoubleFromFile(mortor_ki_file);
             mortor_kd = readDoubleFromFile(mortor_kd_file);
-            mortor_kp_high = readDoubleFromFile(kp_high_file);
-            mortor_ki_high = readDoubleFromFile(ki_high_file);
-            mortor_kd_high = readDoubleFromFile(kd_high_file);
-
             kp = readDoubleFromFile(kp_file);
             ki = readDoubleFromFile(ki_file);
             kd = readDoubleFromFile(kd_file);
+            kp_high = readDoubleFromFile(kp_high_file);
+            ki_high = readDoubleFromFile(ki_high_file);
+            kd_high = readDoubleFromFile(kd_high_file);
             // vofa_image(1, 160*120, 160, 120, Format_Grayscale8, (char*)IMG);
             // Distance-triggered pauses/end-stop are disabled.
         }

@@ -49,9 +49,9 @@ extern std::atomic<bool> pause_flag;
 
 extern double target_speed;
 extern double target_speed_high;
-extern double mortor_kp_high;
-extern double mortor_ki_high;
-extern double mortor_kd_high;
+extern double kp_high;
+extern double ki_high;
+extern double kd_high;
 extern int servo_mid;
 extern PwmController servo;
 

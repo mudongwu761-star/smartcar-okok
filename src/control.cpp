@@ -20,6 +20,7 @@
 #include "MotorController.h"
 #include "MotorController1.h"
 #include "PwmController.h"
+#include "camera.h"
 #include "global.h"
 
 // 鐢垫満浣胯兘 GPIO
@@ -254,15 +255,16 @@ void ControlMain()
 
     const bool high_speed_enabled = traveledDistanceCm > kHighSpeedDistanceCm;
     const double control_target_speed = high_speed_enabled ? target_speed_high : target_speed;
-    const double control_mortor_kp = high_speed_enabled ? mortor_kp_high : mortor_kp;
-    const double control_mortor_ki = high_speed_enabled ? mortor_ki_high : mortor_ki;
-    const double control_mortor_kd = high_speed_enabled ? mortor_kd_high : mortor_kd;
+    const double control_steer_kp = high_speed_enabled ? kp_high : kp;
+    const double control_steer_ki = high_speed_enabled ? ki_high : ki;
+    const double control_steer_kd = high_speed_enabled ? kd_high : kd;
 
     /*
      * 涓€銆佽埖鏈洪棴鐜帶鍒?     *
      * servo_error_temp 鏉ヨ嚜瑙嗚澶勭悊锛?     * 褰撳墠璇嗗埆鍒扮殑璧涢亾涓嚎浣嶇疆 - 鍥惧儚涓績浣嶇疆
      *
      * ServoControl.update() 鏍规嵁涓嚎璇樊杈撳嚭鑸垫満淇閲忋€?     * 杩欓噷涓嶅啀鍋?trigger 鐗规畩杞悜锛屽缁堟寜鐓т腑绾?PID 鎺у埗銆?     */
+    ServoControl.setPID(control_steer_kp, control_steer_ki, control_steer_kd);
     double servo_percent = -ServoControl.update(servo_error_temp);
 
     // 鑸垫満杈撳嚭闄愬箙銆傚崟浣嶅彲浠ョ悊瑙ｄ负鍗犺埖鏈哄懆鏈熺櫨鍒嗘瘮銆?    servo_percent = std::clamp(servo_percent, -8.0, 8.0);
@@ -296,11 +298,11 @@ void ControlMain()
             std::cout << "Slight left turn finished, resume line tracking." << std::endl;
         }
 
-        leftMotor->pidController.setPID(control_mortor_kp, control_mortor_ki, control_mortor_kd);
+        leftMotor->pidController.setPID(mortor_kp, mortor_ki, mortor_kd);
         leftMotor->updateTarget(left_speed);
         leftMotor->updateSpeed();
 
-        rightMotor->pidController1.setPID(control_mortor_kp, control_mortor_ki, control_mortor_kd);
+        rightMotor->pidController1.setPID(mortor_kp, mortor_ki, mortor_kd);
         rightMotor->updateTarget1(right_speed);
         rightMotor->updateSpeed1();
         return;
@@ -329,11 +331,11 @@ void ControlMain()
      * 涓夈€佺數鏈洪€熷害闂幆鎺у埗
      *
      * 宸﹀彸杞垎鍒牴鎹紪鐮佸櫒鍙嶉鍋?PID銆?     */
-    leftMotor->pidController.setPID(control_mortor_kp, control_mortor_ki, control_mortor_kd);
+    leftMotor->pidController.setPID(mortor_kp, mortor_ki, mortor_kd);
     leftMotor->updateTarget(left_speed);
     leftMotor->updateSpeed();
 
-    rightMotor->pidController1.setPID(control_mortor_kp, control_mortor_ki, control_mortor_kd);
+    rightMotor->pidController1.setPID(mortor_kp, mortor_ki, mortor_kd);
     rightMotor->updateTarget1(right_speed);
     rightMotor->updateSpeed1();
 }

@@ -1034,10 +1034,8 @@ int CameraHandler(void)
      *
      * 这一步是闭环寻迹的关键。
      * 必须优先保证它及时执行。
-     */
+    */
     if (line_tracking_enabled) {
-        ServoControl.setPID(kp, ki, kd);
-
         double error_sum = 0.0;
         int valid_count = 0;
 
