@@ -40,7 +40,7 @@ bool motorsInitialized = false;
 namespace {
 constexpr double kControlPeriodSeconds = 0.008;
 constexpr double kWheelCircumferenceCm = 20.0;
-constexpr double kHighSpeedDistanceCm = 1350.0;
+constexpr double kHighSpeedDistanceCm = 1500.0;
     constexpr double kTurnTriggerStartCm = 595.0;
     constexpr double kTurnTriggerEndCm = 597.0;
     constexpr double kLeftTurnServoOffsetNs = 170000.0;
