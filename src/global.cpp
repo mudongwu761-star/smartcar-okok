@@ -75,3 +75,4 @@ bool readFlagQuiet(const std::string& filename)
 
 double speed_diff_k = 0.0005; // 默认差速系数
 int TURN_DURATION = 38;
+int RIGHT_TURN_DURATION = 38;

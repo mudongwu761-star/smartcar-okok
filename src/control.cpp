@@ -34,6 +34,9 @@ MotorController1* rightMotor = nullptr;
 double mortor_kp = 0;
 double mortor_ki = 0;
 double mortor_kd = 0;
+double parking_mortor_kp = 10.0;
+double parking_mortor_ki = 0.0;
+double parking_mortor_kd = 1.5;
 
 bool motorsInitialized = false;
 
@@ -41,25 +44,34 @@ namespace {
 constexpr double kControlPeriodSeconds = 0.008;
 constexpr double kWheelCircumferenceCm = 20.0;
 constexpr double kHighSpeedDistanceCm = 1500.0;
-    constexpr double kTurnTriggerStartCm = 595.0;
-    constexpr double kTurnTriggerEndCm = 597.0;
-    constexpr double kLeftTurnServoOffsetNs = 170000.0;
+constexpr double kLeftTurnTriggerStartCm = 595.0;
+constexpr double kLeftTurnTriggerEndCm = 597.0;
+constexpr double kRightTurnTriggerStartCm = 800.0;
+constexpr double kRightTurnTriggerEndCm = 802.0;
+constexpr double kForcedTurnServoOffsetNs = 170000.0;
 constexpr double kTurnInnerWheelRatio = 0.83;
 constexpr double kMinValidRps = 0.01;
 constexpr double kMaxValidRps = 20.0;
-constexpr bool kEnableDistanceLeftTurn = true;
+constexpr double kNormalMotorOutputLimit = 40.0;
+constexpr double kBrakeMotorOutputLimit = 80.0;
+constexpr double kMotorIntegralLimit = 100.0;
+constexpr double kStoppedRps = 0.08;
+constexpr bool kEnableDistanceForcedTurns = true;
 constexpr int kDistancePrintTicks = 63;
 
 enum class DistanceTurnState {
-    WaitingDistance,
+    WaitingLeftTurn,
     TurningLeft,
+    WaitingRightTurn,
+    TurningRight,
     Done
 };
 
-DistanceTurnState distanceTurnState = DistanceTurnState::WaitingDistance;
+DistanceTurnState distanceTurnState = DistanceTurnState::WaitingLeftTurn;
 double traveledDistanceCm = 0.0;
 double previousTraveledDistanceCm = 0.0;
 int leftTurnTicksRemaining = 0;
+int rightTurnTicksRemaining = 0;
 int distancePrintTicks = 0;
 
 double sanitizeEncoderRps(double rps)
@@ -78,11 +90,54 @@ double sanitizeEncoderRps(double rps)
 
 void resetDistanceTurnState()
 {
-    distanceTurnState = DistanceTurnState::WaitingDistance;
+    distanceTurnState = DistanceTurnState::WaitingLeftTurn;
     traveledDistanceCm = 0.0;
     previousTraveledDistanceCm = 0.0;
     leftTurnTicksRemaining = 0;
+    rightTurnTicksRemaining = 0;
     distancePrintTicks = 0;
+}
+
+void resetStoppedMotorPid()
+{
+    leftMotor->updateTarget(0);
+    rightMotor->updateTarget1(0);
+    leftMotor->updateduty(0);
+    rightMotor->updateduty1(0);
+    leftMotor->pidController.reset();
+    rightMotor->pidController1.reset();
+}
+
+void applyParkingBrake()
+{
+    const bool entering_brake =
+        std::abs(leftMotor->pidController.getTarget()) > kStoppedRps ||
+        std::abs(rightMotor->pidController1.getTarget()) > kStoppedRps;
+
+    leftMotor->updateTarget(0);
+    rightMotor->updateTarget1(0);
+    leftMotor->pidController.setLimits(kBrakeMotorOutputLimit, kMotorIntegralLimit);
+    rightMotor->pidController1.setLimits(kBrakeMotorOutputLimit, kMotorIntegralLimit);
+    leftMotor->pidController.setPID(parking_mortor_kp, parking_mortor_ki, parking_mortor_kd);
+    rightMotor->pidController1.setPID(parking_mortor_kp, parking_mortor_ki, parking_mortor_kd);
+    if (entering_brake) {
+        leftMotor->pidController.reset();
+        rightMotor->pidController1.reset();
+    }
+    leftMotor->updateSpeed();
+    rightMotor->updateSpeed1();
+
+    const double left_rps = sanitizeEncoderRps(leftMotor->getLastEncoderRps());
+    const double right_rps = sanitizeEncoderRps(rightMotor->getLastEncoderRps1());
+    if (left_rps < kStoppedRps && right_rps < kStoppedRps) {
+        resetStoppedMotorPid();
+    }
+}
+
+void applyNormalMotorLimits()
+{
+    leftMotor->pidController.setLimits(kNormalMotorOutputLimit, kMotorIntegralLimit);
+    rightMotor->pidController1.setLimits(kNormalMotorOutputLimit, kMotorIntegralLimit);
 }
 
 void updateTraveledDistance()
@@ -169,8 +224,7 @@ void ResetTraveledDistance()
 void ControlPause()
 {
     if (motorsInitialized) {
-        leftMotor->updateduty(0);
-        rightMotor->updateduty1(0);
+        resetStoppedMotorPid();
     }
 
     mortorEN.setValue(0);
@@ -183,8 +237,7 @@ void ControlMain()
         resetDistanceTurnState();
 
         if (motorsInitialized) {
-            leftMotor->updateduty(0);
-            rightMotor->updateduty1(0);
+            resetStoppedMotorPid();
         }
 
         mortorEN.setValue(0);
@@ -199,26 +252,19 @@ void ControlMain()
 
     if (g_parking.isFinalStopped()) {
         if (motorsInitialized) {
-            leftMotor->updateTarget(0);
-            rightMotor->updateTarget1(0);
-            leftMotor->pidController.setPID(2.0, 0.1, 0.5);
-            rightMotor->pidController1.setPID(2.0, 0.1, 0.5);
-            leftMotor->updateSpeed();
-            rightMotor->updateSpeed1();
+            applyParkingBrake();
+            if (sanitizeEncoderRps(leftMotor->getLastEncoderRps()) < kStoppedRps &&
+                sanitizeEncoderRps(rightMotor->getLastEncoderRps1()) < kStoppedRps) {
+                mortorEN.setValue(0);
+            }
         }
-        mortorEN.setValue(0);
         return;
     }
 
     bool need_brake = g_parking.isStopped() || g_parking.isTrafficLightStopped();
     if (need_brake) {
         if (motorsInitialized) {
-            leftMotor->updateTarget(0);
-            rightMotor->updateTarget1(0);
-            leftMotor->pidController.setPID(10.0, 0.4, 1.5);
-            rightMotor->pidController1.setPID(10.0, 0.4, 1.5);
-            leftMotor->updateSpeed();
-            rightMotor->updateSpeed1();
+            applyParkingBrake();
         }
         return;
     }
@@ -228,29 +274,33 @@ void ControlMain()
 
     if (g_parking.checkFinalStop(3, 150.0)) {
         if (motorsInitialized) {
-            leftMotor->updateTarget(0);
-            rightMotor->updateTarget1(0);
-            leftMotor->pidController.setPID(2.0, 0.1, 0.5);
-            rightMotor->pidController1.setPID(2.0, 0.1, 0.5);
-            leftMotor->updateSpeed();
-            rightMotor->updateSpeed1();
-
+            applyParkingBrake();
+            if (sanitizeEncoderRps(leftMotor->getLastEncoderRps()) < kStoppedRps &&
+                sanitizeEncoderRps(rightMotor->getLastEncoderRps1()) < kStoppedRps) {
+                mortorEN.setValue(0);
+            }
         }
-        mortorEN.setValue(0);
         return;
     }
 
-    if (kEnableDistanceLeftTurn &&
-        distanceTurnState == DistanceTurnState::WaitingDistance &&
-        previousTraveledDistanceCm <= kTurnTriggerEndCm &&
-        traveledDistanceCm >= kTurnTriggerStartCm) {
+    if (kEnableDistanceForcedTurns &&
+        distanceTurnState == DistanceTurnState::WaitingLeftTurn &&
+        previousTraveledDistanceCm <= kLeftTurnTriggerEndCm &&
+        traveledDistanceCm >= kLeftTurnTriggerStartCm) {
         distanceTurnState = DistanceTurnState::TurningLeft;
         leftTurnTicksRemaining = std::max(1, TURN_DURATION);
         std::cout << "Distance reached: " << traveledDistanceCm
-
-
-
                   << " cm, start slight left turn." << std::endl;
+    }
+
+    if (kEnableDistanceForcedTurns &&
+        distanceTurnState == DistanceTurnState::WaitingRightTurn &&
+        previousTraveledDistanceCm <= kRightTurnTriggerEndCm &&
+        traveledDistanceCm >= kRightTurnTriggerStartCm) {
+        distanceTurnState = DistanceTurnState::TurningRight;
+        rightTurnTicksRemaining = std::max(1, RIGHT_TURN_DURATION);
+        std::cout << "Distance reached: " << traveledDistanceCm
+                  << " cm, start slight right turn." << std::endl;
     }
 
     const bool high_speed_enabled = traveledDistanceCm > kHighSpeedDistanceCm;
@@ -285,7 +335,7 @@ void ControlMain()
     double right_speed = control_target_speed;
 
     if (distanceTurnState == DistanceTurnState::TurningLeft) {
-        const double servo_duty_ns = servo_mid - kLeftTurnServoOffsetNs;
+        const double servo_duty_ns = servo_mid - kForcedTurnServoOffsetNs;
         servo.setDutyCycle(static_cast<unsigned int>(servo_duty_ns));
 
         left_speed = control_target_speed * kTurnInnerWheelRatio;
@@ -293,11 +343,37 @@ void ControlMain()
 
         --leftTurnTicksRemaining;
         if (leftTurnTicksRemaining <= 0) {
-            distanceTurnState = DistanceTurnState::Done;
+            distanceTurnState = DistanceTurnState::WaitingRightTurn;
             servo.setDutyCycle(servo_mid);
             std::cout << "Slight left turn finished, resume line tracking." << std::endl;
         }
 
+        applyNormalMotorLimits();
+        leftMotor->pidController.setPID(mortor_kp, mortor_ki, mortor_kd);
+        leftMotor->updateTarget(left_speed);
+        leftMotor->updateSpeed();
+
+        rightMotor->pidController1.setPID(mortor_kp, mortor_ki, mortor_kd);
+        rightMotor->updateTarget1(right_speed);
+        rightMotor->updateSpeed1();
+        return;
+    }
+
+    if (distanceTurnState == DistanceTurnState::TurningRight) {
+        const double servo_duty_ns = servo_mid + kForcedTurnServoOffsetNs;
+        servo.setDutyCycle(static_cast<unsigned int>(servo_duty_ns));
+
+        left_speed = control_target_speed;
+        right_speed = control_target_speed * kTurnInnerWheelRatio;
+
+        --rightTurnTicksRemaining;
+        if (rightTurnTicksRemaining <= 0) {
+            distanceTurnState = DistanceTurnState::Done;
+            servo.setDutyCycle(servo_mid);
+            std::cout << "Slight right turn finished, resume line tracking." << std::endl;
+        }
+
+        applyNormalMotorLimits();
         leftMotor->pidController.setPID(mortor_kp, mortor_ki, mortor_kd);
         leftMotor->updateTarget(left_speed);
         leftMotor->updateSpeed();
@@ -331,6 +407,7 @@ void ControlMain()
      * 涓夈€佺數鏈洪€熷害闂幆鎺у埗
      *
      * 宸﹀彸杞垎鍒牴鎹紪鐮佸櫒鍙嶉鍋?PID銆?     */
+    applyNormalMotorLimits();
     leftMotor->pidController.setPID(mortor_kp, mortor_ki, mortor_kd);
     leftMotor->updateTarget(left_speed);
     leftMotor->updateSpeed();
@@ -343,8 +420,7 @@ void ControlMain()
 void ControlExit()
 {
     if (motorsInitialized) {
-        leftMotor->updateduty(0);
-        rightMotor->updateduty1(0);
+        resetStoppedMotorPid();
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 

@@ -61,6 +61,17 @@ void PIDController::setLimits(double output_limit, double integral_limit)
     integral_limit_ = integral_limit;
 }
 
+void PIDController::reset(double output)
+{
+    prev_error_ = 0.0;
+    prev_prev_error_ = 0.0;
+    integral_ = 0.0;
+    prev_output_ = std::clamp(output, -output_limit_, output_limit_);
+    p_term_ = 0.0;
+    i_term_ = 0.0;
+    d_term_ = 0.0;
+}
+
 // 位置式 PID 实现
 double PIDController::positionPID(double error)
 {

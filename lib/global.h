@@ -14,6 +14,9 @@ const std::string kd_file = "./kd";
 const std::string mortor_kp_file = "./mortor_kp";
 const std::string mortor_ki_file = "./mortor_ki";
 const std::string mortor_kd_file = "./mortor_kd";
+const std::string parking_mortor_kp_file = "./parking_mortor_kp";
+const std::string parking_mortor_ki_file = "./parking_mortor_ki";
+const std::string parking_mortor_kd_file = "./parking_mortor_kd";
 const std::string kp_high_file = "./kp_high";
 const std::string ki_high_file = "./ki_high";
 const std::string kd_high_file = "./kd_high";
@@ -32,6 +35,8 @@ const std::string speed_diff_k_file = "./speed_diff_k";
 
 extern int TURN_DURATION; // 0.3s / 0.008s ≈ 37.5，取38
 const std::string turn_duration_file = "./turn_duration";
+extern int RIGHT_TURN_DURATION;
+const std::string right_turn_duration_file = "./right_turn_duration";
 
 extern ParkingModule g_parking;
 

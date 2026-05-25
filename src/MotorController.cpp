@@ -8,8 +8,13 @@
  */
 #include "MotorController.h"
 
-#include <iostream>
 #include <chrono>
+#include <cmath>
+#include <iostream>
+
+namespace {
+constexpr double kDutyDeadband = 0.5;
+}
 
 MotorController::MotorController(int pwmchip, int pwmnum, int gpioNum, unsigned int period_ns,
     double kp, double ki, double kd, double targetSpeed,
@@ -33,7 +38,11 @@ MotorController::~MotorController(void)
 
 void MotorController::updateduty(double dutyCycle)
 {
-    int newduty = pwmController.readPeriod() * abs(dutyCycle) / 100.0;
+    if (std::abs(dutyCycle) < kDutyDeadband) {
+        dutyCycle = 0.0;
+    }
+
+    int newduty = pwmController.readPeriod() * std::abs(dutyCycle) / 100.0;
     if (newduty != pwmController.readDutyCycle()) {
         pwmController.setDutyCycle(newduty);
     }
@@ -41,7 +50,7 @@ void MotorController::updateduty(double dutyCycle)
     // 鏍规嵁 PID 杈撳嚭璁剧疆 GPIO 鐨勬柟鍚?    if (dutyCycle > 0) {
     if (dutyCycle > 0) {
         directionGPIO.setValue(1); // 姝ｅ悜
-    } else {
+    } else if (dutyCycle < 0) {
         directionGPIO.setValue(0); // 鍙嶅悜
     }
     // std::cout << encoder.pulse_counter_update() << std::endl;

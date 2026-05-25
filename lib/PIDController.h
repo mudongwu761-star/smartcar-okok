@@ -27,6 +27,9 @@ public:
     // 设置输出和积分的限幅值
     void setLimits(double output_limit, double integral_limit);
 
+    // 清空历史状态，避免目标突变后沿用旧的增量输出
+    void reset(double output = 0.0);
+
     double getPTerm() const { return p_term_; }
     double getITerm() const { return i_term_; }
     double getDTerm() const { return d_term_; }

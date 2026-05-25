@@ -58,10 +58,14 @@ int main(void)
             servo_mid = readDoubleFromFile(servo_mid_file);
             speed_diff_k = readDoubleFromFile(speed_diff_k_file);  // 添加差速系数读取
             TURN_DURATION = readDoubleFromFile(turn_duration_file);
+            RIGHT_TURN_DURATION = readDoubleFromFile(right_turn_duration_file);
 
             mortor_kp = readDoubleFromFile(mortor_kp_file);
             mortor_ki = readDoubleFromFile(mortor_ki_file);
             mortor_kd = readDoubleFromFile(mortor_kd_file);
+            parking_mortor_kp = readDoubleFromFile(parking_mortor_kp_file);
+            parking_mortor_ki = readDoubleFromFile(parking_mortor_ki_file);
+            parking_mortor_kd = readDoubleFromFile(parking_mortor_kd_file);
             kp = readDoubleFromFile(kp_file);
             ki = readDoubleFromFile(ki_file);
             kd = readDoubleFromFile(kd_file);
